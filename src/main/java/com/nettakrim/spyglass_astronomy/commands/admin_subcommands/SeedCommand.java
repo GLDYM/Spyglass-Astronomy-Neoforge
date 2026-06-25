@@ -5,58 +5,57 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.nettakrim.spyglass_astronomy.SpaceDataManager;
 import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
-import com.nettakrim.spyglass_astronomy.mixin.BiomeManagerAccessor;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 
 public class SeedCommand {
-    public static LiteralCommandNode<FabricClientCommandSource> getCommandNode() {
-        LiteralCommandNode<FabricClientCommandSource> seedNode = ClientCommands
+    public static LiteralCommandNode<CommandSourceStack> getCommandNode() {
+        LiteralCommandNode<CommandSourceStack> seedNode = Commands
             .literal("seed")
             .build();
 
 
-        LiteralCommandNode<FabricClientCommandSource> starNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> starNode = Commands
             .literal("star")
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> queryStarSeedNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> queryStarSeedNode = Commands
             .literal("query")
             .executes(SeedCommand::queryStarSeed)
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> resetStarSeedNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> resetStarSeedNode = Commands
             .literal("reset")
             .executes(SeedCommand::resetStarSeed)
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> setStarSeedNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> setStarSeedNode = Commands
             .literal("set")
             .then(
-                ClientCommands.argument("seed", LongArgumentType.longArg())
+                Commands.argument("seed", LongArgumentType.longArg())
                     .executes(SeedCommand::setStarSeed)
             )
             .build();
 
 
-        LiteralCommandNode<FabricClientCommandSource> planetNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> planetNode = Commands
             .literal("planet")
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> queryPlanetSeedNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> queryPlanetSeedNode = Commands
             .literal("query")
             .executes(SeedCommand::queryPlanetSeed)
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> resetPlanetSeedNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> resetPlanetSeedNode = Commands
             .literal("reset")
             .executes(SeedCommand::resetPlanetSeed)
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> setPlanetSeedNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> setPlanetSeedNode = Commands
             .literal("set")
             .then(
-                ClientCommands.argument("seed", LongArgumentType.longArg())
+                Commands.argument("seed", LongArgumentType.longArg())
                     .executes(SeedCommand::setPlanetSeed)
             )
             .build();
@@ -73,15 +72,15 @@ public class SeedCommand {
         return seedNode;
     }
 
-    private static int setStarSeed(CommandContext<FabricClientCommandSource> context) {
+    private static int setStarSeed(CommandContext<CommandSourceStack> context) {
         return setStarSeed(LongArgumentType.getLong(context, "seed"));
     }
 
-    private static int resetStarSeed(CommandContext<FabricClientCommandSource> context) {
-        return setStarSeed(((BiomeManagerAccessor)SpyglassAstronomyClient.world.getBiomeManager()).getBiomeZoomSeed());
+    private static int resetStarSeed(CommandContext<CommandSourceStack> context) {
+        return setStarSeed(SpyglassAstronomyClient.world.dimension().location().toString().hashCode());
     }
 
-    private static int queryStarSeed(CommandContext<FabricClientCommandSource> context) {
+    private static int queryStarSeed(CommandContext<CommandSourceStack> context) {
         SpyglassAstronomyClient.say("commands.admin.seed.star.query", Long.toString(SpyglassAstronomyClient.spaceDataManager.getStarSeed()));
         return 1;
     }
@@ -97,16 +96,16 @@ public class SeedCommand {
 
 
 
-    private static int setPlanetSeed(CommandContext<FabricClientCommandSource> context) {
+    private static int setPlanetSeed(CommandContext<CommandSourceStack> context) {
         return setPlanetSeed(LongArgumentType.getLong(context, "seed"));
     }
 
-    private static int resetPlanetSeed(CommandContext<FabricClientCommandSource> context) {
-        return setPlanetSeed(((BiomeManagerAccessor)SpyglassAstronomyClient.world.getBiomeManager()).getBiomeZoomSeed());
+    private static int resetPlanetSeed(CommandContext<CommandSourceStack> context) {
+        return setPlanetSeed(SpyglassAstronomyClient.world.dimension().location().toString().hashCode());
     }
 
 
-    private static int queryPlanetSeed(CommandContext<FabricClientCommandSource> context) {
+    private static int queryPlanetSeed(CommandContext<CommandSourceStack> context) {
         SpyglassAstronomyClient.say("commands.admin.seed.planet.query", Long.toString(SpyglassAstronomyClient.spaceDataManager.getPlanetSeed()));
         return 1;
     }

@@ -3,44 +3,44 @@ package com.nettakrim.spyglass_astronomy.commands.admin_subcommands;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.nettakrim.spyglass_astronomy.commands.NameCommand;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
 
 public class RenameCommand {
-    public static LiteralCommandNode<FabricClientCommandSource> getCommandNode() {
-        LiteralCommandNode<FabricClientCommandSource> renameNode = ClientCommands
+    public static LiteralCommandNode<CommandSourceStack> getCommandNode() {
+        LiteralCommandNode<CommandSourceStack> renameNode = Commands
             .literal("rename")
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> constellationNameNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> constellationNameNode = Commands
             .literal("constellation")
             .then(
-                ClientCommands.argument("index", IntegerArgumentType.integer(0))
+                Commands.argument("index", IntegerArgumentType.integer(0))
                     .then(
-                        ClientCommands.argument("name", MessageArgument.message())
+                        Commands.argument("name", MessageArgument.message())
                             .executes(NameCommand::nameConstellation)
                     )
             )
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> starNameNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> starNameNode = Commands
             .literal("star")
             .then(
-                ClientCommands.argument("index", IntegerArgumentType.integer(0))
+                Commands.argument("index", IntegerArgumentType.integer(0))
                     .then(
-                        ClientCommands.argument("name", MessageArgument.message())
+                        Commands.argument("name", MessageArgument.message())
                             .executes(NameCommand::nameStar)
                     )
             )
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> orbitingBodyNameNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> orbitingBodyNameNode = Commands
             .literal("planet")
             .then(
-                ClientCommands.argument("index", IntegerArgumentType.integer(0))
+                Commands.argument("index", IntegerArgumentType.integer(0))
                     .then(
-                        ClientCommands.argument("name", MessageArgument.message())
+                        Commands.argument("name", MessageArgument.message())
                             .executes(NameCommand::nameOrbitingBody)
                     )
             )

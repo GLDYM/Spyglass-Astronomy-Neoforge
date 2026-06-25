@@ -10,40 +10,40 @@ import com.nettakrim.spyglass_astronomy.SpaceDataManager;
 import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
 import com.nettakrim.spyglass_astronomy.Star;
 
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.network.chat.Component;
 
-public class ShareCommand implements Command<FabricClientCommandSource> {
-    public static LiteralCommandNode<FabricClientCommandSource> getCommandNode() {
-        LiteralCommandNode<FabricClientCommandSource> shareNode = ClientCommands
+public class ShareCommand implements Command<CommandSourceStack> {
+    public static LiteralCommandNode<CommandSourceStack> getCommandNode() {
+        LiteralCommandNode<CommandSourceStack> shareNode = Commands
             .literal("sga:share")
             .executes(new ShareCommand())
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> constellationShareNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> constellationShareNode = Commands
             .literal("constellation")
             .then(
-                ClientCommands.argument("name", MessageArgument.message())
+                Commands.argument("name", MessageArgument.message())
                     .suggests(SpyglassAstronomyCommands.constellations)
                     .executes(ShareCommand::shareConstellation)
             )
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> starShareNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> starShareNode = Commands
             .literal("star")
             .then(
-                ClientCommands.argument("name", MessageArgument.message())
+                Commands.argument("name", MessageArgument.message())
                     .suggests(SpyglassAstronomyCommands.stars)
                     .executes(ShareCommand::shareStar)
             )
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> orbitingBodyShareNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> orbitingBodyShareNode = Commands
             .literal("planet")
             .then(
-                ClientCommands.argument("name", MessageArgument.message())
+                Commands.argument("name", MessageArgument.message())
                     .suggests(SpyglassAstronomyCommands.orbitingBodies)
                     .executes(ShareCommand::shareOrbitingBody)
             )
@@ -56,7 +56,7 @@ public class ShareCommand implements Command<FabricClientCommandSource> {
     }
 
 	@Override
-	public int run(CommandContext<FabricClientCommandSource> context) throws CommandSyntaxException {
+	public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         if (Constellation.selected != null) {
             share(Constellation.selected);
             return 1;
@@ -73,7 +73,7 @@ public class ShareCommand implements Command<FabricClientCommandSource> {
         return -1;
 	}
 
-    private static int shareConstellation(CommandContext<FabricClientCommandSource> context) {
+    private static int shareConstellation(CommandContext<CommandSourceStack> context) {
         Constellation constellation = SpyglassAstronomyCommands.getConstellation(context);
         if (constellation == null) {
             return -1;
@@ -82,7 +82,7 @@ public class ShareCommand implements Command<FabricClientCommandSource> {
         return 1;
     }
 
-    private static int shareStar(CommandContext<FabricClientCommandSource> context) {
+    private static int shareStar(CommandContext<CommandSourceStack> context) {
         Star star = SpyglassAstronomyCommands.getStar(context);
         if (star == null) {
             return -1;
@@ -91,7 +91,7 @@ public class ShareCommand implements Command<FabricClientCommandSource> {
         return 1;
     }
 
-    private static int shareOrbitingBody(CommandContext<FabricClientCommandSource> context) {
+    private static int shareOrbitingBody(CommandContext<CommandSourceStack> context) {
         OrbitingBody orbitingBody = SpyglassAstronomyCommands.getOrbitingBody(context);
         if (orbitingBody == null) {
             return -1;
@@ -101,34 +101,34 @@ public class ShareCommand implements Command<FabricClientCommandSource> {
     }
 
     private static void share(Constellation constellation) {
-        Component text = SpyglassAstronomyCommands.getClickHere(
+        Component Component = SpyglassAstronomyCommands.getClickHere(
             "commands.share.constellation",
             "sga:c_"+(SpaceDataManager.encodeConstellation(null, constellation).replace(" | ", "|"))+"|",
             false,
             constellation.name
         );
-        SpyglassAstronomyClient.sayText(text);
+        SpyglassAstronomyClient.sayText(Component);
     }
 
     private static void share(Star star) {
         String starName = (star.isUnnamed() ? "Unnamed" : star.name);
-        Component text = SpyglassAstronomyCommands.getClickHere(
+        Component Component = SpyglassAstronomyCommands.getClickHere(
             "commands.share.star",
             "sga:s_"+starName+"|"+ star.index +"|",
             false,
             starName
         );
-        SpyglassAstronomyClient.sayText(text);
+        SpyglassAstronomyClient.sayText(Component);
     }
 
     private static void share(OrbitingBody orbitingBody) {
         String orbitingBodyName = (orbitingBody.isUnnamed() ? "Unnamed" : orbitingBody.name);
-        Component text = SpyglassAstronomyCommands.getClickHere(
+        Component Component = SpyglassAstronomyCommands.getClickHere(
             "commands.share."+(orbitingBody.isPlanet ?"planet" : "comet"),
             "sga:p_"+orbitingBodyName+"|"+ SpyglassAstronomyClient.orbitingBodies.indexOf(orbitingBody) +"|",
             false,
             orbitingBodyName
         );
-        SpyglassAstronomyClient.sayText(text);
+        SpyglassAstronomyClient.sayText(Component);
     }
 }

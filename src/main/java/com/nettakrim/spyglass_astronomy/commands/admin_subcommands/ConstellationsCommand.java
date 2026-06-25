@@ -4,43 +4,43 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.nettakrim.spyglass_astronomy.*;
 import com.nettakrim.spyglass_astronomy.commands.SpyglassAstronomyCommands;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import org.joml.Vector3f;
 
 public class ConstellationsCommand {
-    public static LiteralCommandNode<FabricClientCommandSource> getCommandNode() {
-        LiteralCommandNode<FabricClientCommandSource> constellationsNode = ClientCommands
+    public static LiteralCommandNode<CommandSourceStack> getCommandNode() {
+        LiteralCommandNode<CommandSourceStack> constellationsNode = Commands
             .literal("constellations")
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> addNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> addNode = Commands
             .literal("add")
             .then(
-                ClientCommands.argument("data", MessageArgument.message())
+                Commands.argument("data", MessageArgument.message())
                     .executes(ConstellationsCommand::addConstellation)
             )
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> removeNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> removeNode = Commands
             .literal("remove")
             .executes(ConstellationsCommand::removeSelectedConstellation)
             .then(
-                ClientCommands.argument("name", MessageArgument.message())
+                Commands.argument("name", MessageArgument.message())
                     .suggests(SpyglassAstronomyCommands.constellations)
                     .executes(ConstellationsCommand::removeConstellation)
             )
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> removeAllNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> removeAllNode = Commands
             .literal("removeall")
             .executes(ConstellationsCommand::removeAllConstellations)
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> generateNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> generateNode = Commands
             .literal("generate")
             .executes(ConstellationsCommand::generateConstellations)
             .build();
@@ -52,7 +52,7 @@ public class ConstellationsCommand {
         return constellationsNode;
     }
 
-    private static int addConstellation(CommandContext<FabricClientCommandSource> context) {
+    private static int addConstellation(CommandContext<CommandSourceStack> context) {
         String dataRaw = SpyglassAstronomyCommands.getMessageText(context,"data");
         int index = dataRaw.indexOf(' ');
         if (index == -1) {
@@ -150,12 +150,12 @@ public class ConstellationsCommand {
         return 1;
     }
 
-    private static int removeConstellation(CommandContext<FabricClientCommandSource> context) {
+    private static int removeConstellation(CommandContext<CommandSourceStack> context) {
         Constellation constellation = SpyglassAstronomyCommands.getConstellation(context);
         return removeConstellation(constellation);
     }
 
-    private static int removeSelectedConstellation(CommandContext<FabricClientCommandSource> context) {
+    private static int removeSelectedConstellation(CommandContext<CommandSourceStack> context) {
         Constellation constellation = Constellation.selected;
         Constellation.deselect();
         return removeConstellation(constellation);
@@ -174,7 +174,7 @@ public class ConstellationsCommand {
         return 1;
     }
 
-    private static int removeAllConstellations(CommandContext<FabricClientCommandSource> context) {
+    private static int removeAllConstellations(CommandContext<CommandSourceStack> context) {
         SpyglassAstronomyClient.say("commands.admin.constellations.remove.all", SpyglassAstronomyClient.constellations.size());
         for (Constellation constellation : SpyglassAstronomyClient.constellations) {
             clearConnections(constellation);
@@ -185,7 +185,7 @@ public class ConstellationsCommand {
         return 1;
     }
 
-    private static int generateConstellations(CommandContext<FabricClientCommandSource> context) {
+    private static int generateConstellations(CommandContext<CommandSourceStack> context) {
         RandomSource random = RandomSource.create(SpyglassAstronomyClient.spaceDataManager.getStarSeed());
 
         int constellations = random.nextIntBetweenInclusive(15,20);

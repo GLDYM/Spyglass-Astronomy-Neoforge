@@ -1,10 +1,9 @@
 package com.nettakrim.spyglass_astronomy.commands;
 
 import com.mojang.brigadier.tree.LiteralCommandNode;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.network.chat.Style;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import org.joml.Vector3f;
 
 import com.mojang.brigadier.Command;
@@ -17,53 +16,53 @@ import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
 import com.nettakrim.spyglass_astronomy.Star;
 import com.nettakrim.spyglass_astronomy.Knowledge.Level;
 
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import com.mojang.math.Axis;
 
-public class InfoCommand implements Command<FabricClientCommandSource> {
+public class InfoCommand implements Command<CommandSourceStack> {
 
-    public static LiteralCommandNode<FabricClientCommandSource> getCommandNode() {
-        LiteralCommandNode<FabricClientCommandSource> infoNode = ClientCommands
+    public static LiteralCommandNode<CommandSourceStack> getCommandNode() {
+        LiteralCommandNode<CommandSourceStack> infoNode = Commands
             .literal("sga:info")
             .executes(new InfoCommand())
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> constellationInfoNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> constellationInfoNode = Commands
             .literal("constellation")
             .then(
-                ClientCommands.argument("name", MessageArgument.message())
+                Commands.argument("name", MessageArgument.message())
                     .suggests(SpyglassAstronomyCommands.constellations)
                     .executes(InfoCommand::getConstellationInfo)
             )
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> starInfoNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> starInfoNode = Commands
             .literal("star")
             .then(
-                ClientCommands.argument("name", MessageArgument.message())
+                Commands.argument("name", MessageArgument.message())
                     .suggests(SpyglassAstronomyCommands.stars)
                     .executes(InfoCommand::getStarInfo)
             )
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> orbitingBodyInfoNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> orbitingBodyInfoNode = Commands
             .literal("planet")
             .then(
-                ClientCommands.argument("name", MessageArgument.message())
+                Commands.argument("name", MessageArgument.message())
                     .suggests(SpyglassAstronomyCommands.orbitingBodies)
                     .executes(InfoCommand::getOrbitingBodyInfo)
             )
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> earthInfoNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> earthInfoNode = Commands
             .literal("thisworld")
             .executes(InfoCommand::getEarthInfo)
             .build();
 
-        LiteralCommandNode<FabricClientCommandSource> solarSystemInfoNode = ClientCommands
+        LiteralCommandNode<CommandSourceStack> solarSystemInfoNode = Commands
             .literal("solarsystem")
             .executes(InfoCommand::getSolarSystemInfo)
             .build();
@@ -77,7 +76,10 @@ public class InfoCommand implements Command<FabricClientCommandSource> {
     }
 
 	@Override
-	public int run(CommandContext<FabricClientCommandSource> context) throws CommandSyntaxException {
+	public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        if (!SpyglassAstronomyClient.requireSpaceLoaded()) {
+            return -1;
+        }
         if (Constellation.selected != null) {
             displayInfo(Constellation.selected);
             return 1;
@@ -94,7 +96,7 @@ public class InfoCommand implements Command<FabricClientCommandSource> {
         return -1;
 	}
 
-    private static int getConstellationInfo(CommandContext<FabricClientCommandSource> context) {
+    private static int getConstellationInfo(CommandContext<CommandSourceStack> context) {
         Constellation constellation = SpyglassAstronomyCommands.getConstellation(context);
         if (constellation == null) {
             return -1;
@@ -103,7 +105,7 @@ public class InfoCommand implements Command<FabricClientCommandSource> {
         return 1;
     }
 
-    private static int getStarInfo(CommandContext<FabricClientCommandSource> context) {
+    private static int getStarInfo(CommandContext<CommandSourceStack> context) {
         Star star = SpyglassAstronomyCommands.getStar(context);
         if (star == null) {
             return -1;
@@ -112,7 +114,7 @@ public class InfoCommand implements Command<FabricClientCommandSource> {
         return 1;
     }
 
-    private static int getOrbitingBodyInfo(CommandContext<FabricClientCommandSource> context) {
+    private static int getOrbitingBodyInfo(CommandContext<CommandSourceStack> context) {
         OrbitingBody orbitingBody = SpyglassAstronomyCommands.getOrbitingBody(context);
         if (orbitingBody == null) {
             return -1;
@@ -121,12 +123,18 @@ public class InfoCommand implements Command<FabricClientCommandSource> {
         return 1;
     }
 
-    private static int getEarthInfo(CommandContext<FabricClientCommandSource> context) {
+    private static int getEarthInfo(CommandContext<CommandSourceStack> context) {
+        if (!SpyglassAstronomyClient.requireSpaceLoaded()) {
+            return -1;
+        }
         displayEarthInfo();
         return 1;
     }
 
-    private static int getSolarSystemInfo(CommandContext<FabricClientCommandSource> context) {
+    private static int getSolarSystemInfo(CommandContext<CommandSourceStack> context) {
+        if (!SpyglassAstronomyClient.requireSpaceLoaded()) {
+            return -1;
+        }
         displaySolarSystemInfo();
         return 1;
     }
@@ -182,7 +190,7 @@ public class InfoCommand implements Command<FabricClientCommandSource> {
         int[] flags = new int[] {-1, -1};
         MutableComponent text = Component.empty();
         text.append(translate("thisworld.time", getMinecraftTime()));
-        text.append(translate("thisworld.moonphase")).append(translate("moonphase."+Integer.toString(SpyglassAstronomyClient.client.gameRenderer.getMainCamera().attributeProbe().getValue(EnvironmentAttributes.MOON_PHASE, 0).index(), SINGLE_SUCCESS)));
+        text.append(translate("thisworld.moonphase")).append(translate("moonphase."+Integer.toString(SpyglassAstronomyClient.world.getMoonPhase(), SINGLE_SUCCESS)));
         orbitInfo(text, SpyglassAstronomyClient.earthOrbit, flags);
 
         text.append(SpyglassAstronomyClient.knowledge.getKnowledgeInstructions(flags));
@@ -334,7 +342,7 @@ public class InfoCommand implements Command<FabricClientCommandSource> {
 
     //https://github.com/Iru21/TimeDisplay/blob/master/src/main/kotlin/me/iru/timedisplay/TimeUtils.kt
     private static String getMinecraftTime() {
-        long timeDay = SpyglassAstronomyClient.world.getDefaultClockTime();
+        long timeDay = SpyglassAstronomyClient.world.getDayTime();
         int dayTicks = (int)(timeDay % 24000);
         int hour = (dayTicks / 1000 + 6) % 24;
         int min = ((int)(dayTicks / 16.666666f)) % 60;

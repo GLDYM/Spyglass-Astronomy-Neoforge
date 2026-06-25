@@ -1,9 +1,6 @@
 package com.nettakrim.spyglass_astronomy;
 
 import com.nettakrim.spyglass_astronomy.commands.admin_subcommands.StarCountCommand;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.item.Items;
@@ -17,14 +14,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.nettakrim.spyglass_astronomy.OrbitingBody.OrbitingBodyType;
-import com.nettakrim.spyglass_astronomy.commands.SpyglassAstronomyCommands;
 
 import java.util.ArrayList;
 
 import net.minecraft.util.Mth;
 import com.mojang.math.Axis;
 
-public class SpyglassAstronomyClient implements ClientModInitializer {
+public class SpyglassAstronomyClient {
 	// This logger is used to write text to the console and the log file.
 	// It is considered best practice to use your mod id as the logger's name.
 	// That way, it's clear which mod wrote info, warnings, and errors.
@@ -68,19 +64,13 @@ public class SpyglassAstronomyClient implements ClientModInitializer {
 
     private static boolean spyglassImprovementsIsLoaded;
 
-	@Override
-	public void onInitializeClient() {
+	public static void initializeClient() {
         client = Minecraft.getInstance();
+        stars = new ArrayList<>();
+        constellations = new ArrayList<>();
+        orbitingBodies = new ArrayList<>();
 
-        SpyglassAstronomyCommands.initialize();
-
-        ClientTickEvents.END_CLIENT_TICK.register(client -> update());
-
-        spyglassImprovementsIsLoaded = FabricLoader.getInstance().isModLoaded("spyglass-improvements");
-
-        if (FabricLoader.getInstance().isModLoaded("iris")) {
-            SpaceRenderingManager.assignIrisPipeline();
-        }
+        spyglassImprovementsIsLoaded = SpyglassAstronomyNeoForge.isModLoaded("spyglass-improvements");
 	}
 
     public static void saveSpace() {
@@ -92,7 +82,33 @@ public class SpyglassAstronomyClient implements ClientModInitializer {
         }
     }
 
+    public static void clearSpace() {
+        if (spaceDataManager != null || spaceRenderingManager != null || world != null || ready) {
+            Constellation.deselect();
+            Star.deselect();
+            OrbitingBody.deselect();
+        }
+        ready = false;
+        world = null;
+        spaceDataManager = null;
+        spaceRenderingManager = null;
+        earthOrbit = null;
+        knowledge = null;
+        editMode = 0;
+        zoom = 0;
+        isDrawingConstellation = false;
+        drawingLine = null;
+        drawingConstellation = null;
+        stars = new ArrayList<>();
+        constellations = new ArrayList<>();
+        orbitingBodies = new ArrayList<>();
+        lastToggle = false;
+    }
+
     public static void discardUnsavedChanges() {
+        if (world == null) {
+            return;
+        }
         loadSpace(world, false);
     }
 
@@ -112,6 +128,19 @@ public class SpyglassAstronomyClient implements ClientModInitializer {
 
         knowledge = new Knowledge();
         updateKnowledge();
+        spaceDataManager.saveData();
+    }
+
+    public static boolean hasSpaceLoaded() {
+        return world != null && spaceDataManager != null && spaceRenderingManager != null && earthOrbit != null && ready;
+    }
+
+    public static boolean requireSpaceLoaded() {
+        if (hasSpaceLoaded()) {
+            return true;
+        }
+        sayText(Component.literal("Spyglass Astronomy data is not loaded yet."));
+        return false;
     }
 
     public static void generateSpace(boolean reset) {
@@ -324,7 +353,7 @@ public class SpyglassAstronomyClient implements ClientModInitializer {
         int saturation = (int)(saturationRaw*saturationRaw*saturationAmount);
         if (saturation-lightness > -96 || Mth.abs(gradientPos-0.5f) < 0.25f) {
             lightness = 255-((255-lightness)/2);
-            saturation -= saturation/3;
+            saturation/=1.5f;
         }
 
         return new int[]{
@@ -385,18 +414,18 @@ public class SpyglassAstronomyClient implements ClientModInitializer {
     }
 
     public static float getPositionInOrbit(float scale) {
-        long time = world.getDefaultClockTime();
+        long time = world.getDayTime();
         //noinspection IntegerDivisionInFloatingPointContext
         return (((time/24000)%earthOrbit.period) * scale) + (((time%24000)/24000.0f) * scale);
     }
 
     public static Long getDay() {
-        long time = world.getDefaultClockTime();
+        long time = world.getDayTime();
         return time/24000;
     }
 
     public static float getDayFraction() {
-        long time = world.getDefaultClockTime();
+        long time = world.getDayTime();
         return ((time%24000)/24000.0f);
     }
 
@@ -424,7 +453,7 @@ public class SpyglassAstronomyClient implements ClientModInitializer {
             if (isDrawingConstellation && spyglassImprovementsIsLoaded) updateDrawingConstellation();
         }
 
-        if (isntHoldingSpyglass()) {
+        if (!isHoldingSpyglass()) {
             editMode = 0;
         }
 
@@ -688,7 +717,7 @@ public class SpyglassAstronomyClient implements ClientModInitializer {
 
     public static float getHeight() {
         if (client.player == null) return 128;
-        return (float)client.player.getEyeY();
+        return (float)client.player.position().y;
     }
 
     public static void selectConstellation(Star star, boolean clear) {
@@ -724,7 +753,7 @@ public class SpyglassAstronomyClient implements ClientModInitializer {
 
     public static void sayActionBar(String key, Object... args) {
         if (client.player == null) return;
-        client.player.sendOverlayMessage(Component.translatable(MODID+"."+key, args));
+        client.player.displayClientMessage(Component.translatable(MODID+"."+key, args), true);
     }
 
     public static void updateKnowledge() {
@@ -738,9 +767,9 @@ public class SpyglassAstronomyClient implements ClientModInitializer {
         knowledge.updateOrbitKnowledge(orbitingBodies, planets, comets);
     }
 
-    public static boolean isntHoldingSpyglass() {
-        if (!ready || client.player == null) return true;
-        return !client.player.getMainHandItem().is(Items.SPYGLASS) && !client.player.getOffhandItem().is(Items.SPYGLASS);
+    public static boolean isHoldingSpyglass() {
+        if (!ready || client.player == null) return false;
+        return client.player.getMainHandItem().is(Items.SPYGLASS) || client.player.getOffhandItem().is(Items.SPYGLASS);
     }
 
     public static void setStarCount(int count) {

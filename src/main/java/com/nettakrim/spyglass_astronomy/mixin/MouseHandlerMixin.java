@@ -1,28 +1,25 @@
 package com.nettakrim.spyglass_astronomy.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import com.llamalad7.mixinextras.sugar.Local;
 import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
-
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.util.Mth;
-
+import net.minecraft.world.entity.player.Inventory;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MouseHandler.class)
 public class MouseHandlerMixin {
     @Unique
     private double sensitivityScale;
 
-    @Inject(at = @At("TAIL"), method = "turnPlayer")
-    public void updateMouse(CallbackInfo ci) {
+    @Inject(at = @At("TAIL"), method = "handleAccumulatedMovement")
+    public void updateDrawingConstellation(CallbackInfo ci) {
         if (SpyglassAstronomyClient.isDrawingConstellation) {
             SpyglassAstronomyClient.updateDrawingConstellation();
         }
@@ -31,13 +28,13 @@ public class MouseHandlerMixin {
         method = "onScroll",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/player/Inventory;setSelectedSlot(I)V"
+            target = "Lnet/minecraft/world/entity/player/Inventory;swapPaint(D)V"
         )
     )
-    private boolean onMouseScroll(Inventory instance, int selected, @Local(name = "wheel") int wheel){
+    private boolean onMouseScroll(Inventory inventory, double scroll) {
         LocalPlayer player = SpyglassAstronomyClient.client.player;
-        if(player != null && player.isScoping()){
-            SpyglassAstronomyClient.zoom = Mth.clamp(SpyglassAstronomyClient.zoom - (float) wheel, -10, 10);
+        if (player != null && player.isScoping()) {
+            SpyglassAstronomyClient.zoom = Mth.clamp(SpyglassAstronomyClient.zoom - (float) scroll, -10, 10);
             return false;
         }
         return true;
@@ -49,7 +46,7 @@ public class MouseHandlerMixin {
             value = "INVOKE",
             target = "Lnet/minecraft/client/tutorial/Tutorial;onMouse(DD)V"
         ),
-        name = "xo"
+            ordinal = 2
     )
     private double changeXSensitivity(double d) {
         LocalPlayer player = SpyglassAstronomyClient.client.player;
@@ -73,7 +70,7 @@ public class MouseHandlerMixin {
             value = "INVOKE",
             target = "Lnet/minecraft/client/tutorial/Tutorial;onMouse(DD)V"
         ),
-        name = "yo"
+            ordinal = 3
     )
     private double changeYSensitivity(double d) {
         return d * sensitivityScale;

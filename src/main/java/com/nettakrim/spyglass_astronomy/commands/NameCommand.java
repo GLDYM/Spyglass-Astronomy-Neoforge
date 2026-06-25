@@ -11,16 +11,16 @@ import com.nettakrim.spyglass_astronomy.Star;
 import com.nettakrim.spyglass_astronomy.OrbitingBody;
 import com.nettakrim.spyglass_astronomy.SpaceDataManager;
 
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
 
-public class NameCommand implements Command<FabricClientCommandSource> {
-    public static LiteralCommandNode<FabricClientCommandSource> getCommandNode() {
-        LiteralCommandNode<FabricClientCommandSource> nameNode = ClientCommands
+public class NameCommand implements Command<CommandSourceStack> {
+    public static LiteralCommandNode<CommandSourceStack> getCommandNode() {
+        LiteralCommandNode<CommandSourceStack> nameNode = Commands
             .literal("sga:name")
             .then(
-                ClientCommands.argument("name", MessageArgument.message())
+                Commands.argument("name", MessageArgument.message())
                     .executes(new NameCommand())
             )
             .build();
@@ -29,7 +29,10 @@ public class NameCommand implements Command<FabricClientCommandSource> {
     }
 
 	@Override
-	public int run(CommandContext<FabricClientCommandSource> context) throws CommandSyntaxException {
+	public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        if (!SpyglassAstronomyClient.requireSpaceLoaded()) {
+            return -1;
+        }
         String name = SpyglassAstronomyCommands.getMessageText(context);
         name = name.replace("|", "");
         name = name.replaceAll("^ +| +$|( )+", "$1"); //remove double spaces
@@ -49,7 +52,10 @@ public class NameCommand implements Command<FabricClientCommandSource> {
         return -1;
 	}
 
-    public static int nameConstellation(CommandContext<FabricClientCommandSource> context) {
+    public static int nameConstellation(CommandContext<CommandSourceStack> context) {
+        if (!SpyglassAstronomyClient.requireSpaceLoaded()) {
+            return -1;
+        }
         int index = IntegerArgumentType.getInteger(context, "index");
         int size = SpyglassAstronomyClient.constellations.size();
         if (index >= size) {
@@ -65,7 +71,10 @@ public class NameCommand implements Command<FabricClientCommandSource> {
         return 1;
     }
 
-    public static int nameStar(CommandContext<FabricClientCommandSource> context) {
+    public static int nameStar(CommandContext<CommandSourceStack> context) {
+        if (!SpyglassAstronomyClient.requireSpaceLoaded()) {
+            return -1;
+        }
         int index = IntegerArgumentType.getInteger(context, "index");
         if (index >= SpyglassAstronomyClient.stars.size()) {
             SpyglassAstronomyClient.say("commands.name.star.fail");
@@ -76,7 +85,10 @@ public class NameCommand implements Command<FabricClientCommandSource> {
         return 1;
     }
 
-    public static int nameOrbitingBody(CommandContext<FabricClientCommandSource> context) {
+    public static int nameOrbitingBody(CommandContext<CommandSourceStack> context) {
+        if (!SpyglassAstronomyClient.requireSpaceLoaded()) {
+            return -1;
+        }
         int index = IntegerArgumentType.getInteger(context, "index");
         if (index >= SpyglassAstronomyClient.orbitingBodies.size()) {
             SpyglassAstronomyClient.say("commands.name.planet.fail");

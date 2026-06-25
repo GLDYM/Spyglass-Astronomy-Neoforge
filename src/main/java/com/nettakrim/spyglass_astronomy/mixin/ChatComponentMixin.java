@@ -1,28 +1,25 @@
 package com.nettakrim.spyglass_astronomy.mixin;
 
-import net.minecraft.client.multiplayer.chat.GuiMessageSource;
-import net.minecraft.client.multiplayer.chat.GuiMessageTag;
+import com.nettakrim.spyglass_astronomy.OrbitingBody;
+import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
+import com.nettakrim.spyglass_astronomy.commands.SpyglassAstronomyCommands;
+import net.minecraft.client.GuiMessageTag;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MessageSignature;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.nettakrim.spyglass_astronomy.OrbitingBody;
-import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
-import com.nettakrim.spyglass_astronomy.commands.SpyglassAstronomyCommands;
-
-import net.minecraft.network.chat.MessageSignature;
-import net.minecraft.client.gui.components.ChatComponent;
-import net.minecraft.network.chat.Component;
-
 @Mixin(ChatComponent.class)
 public class ChatComponentMixin {
-    @Inject(at = @At("TAIL"), method = "addMessage")
-    public void onChat(Component contents, MessageSignature signature, GuiMessageSource source, GuiMessageTag tag, CallbackInfo ci) {
-        String message = contents.getString();
+    @Inject(at = @At("TAIL"), method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V")
+    public void onChat(Component messageText, MessageSignature messageSignature, GuiMessageTag messageIndicator, CallbackInfo ci) {
+        String message = messageText.getString();
         int sgaIndex = message.indexOf("sga:");
         if (sgaIndex == -1) return;
-        
+
         String data = message.substring(sgaIndex+4);
         int firstIndex = data.indexOf("|");
         if (firstIndex == -1) return;

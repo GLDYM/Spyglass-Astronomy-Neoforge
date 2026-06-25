@@ -14,12 +14,8 @@ import java.util.Base64.Decoder;
 import java.util.Base64.Encoder;
 
 import com.nettakrim.spyglass_astronomy.mixin.BiomeManagerAccessor;
-
-import com.nettakrim.spyglass_astronomy.mixin.ClientLevelAccessor;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -71,9 +67,10 @@ public class SpaceDataManager {
     }
 
     static public Optional<Path> getLocalStorage(){
-        IntegratedServer localServer = Minecraft.getInstance().getSingleplayerServer();
-        if (localServer == null)
+        IntegratedServer localServer = SpyglassAstronomyClient.client.getSingleplayerServer();
+        if (localServer == null) {
             return Optional.empty();
+        }
 
         return Optional.of(
             localServer.getWorldPath(LevelResource.ROOT)
@@ -295,17 +292,18 @@ public class SpaceDataManager {
             return integratedServer.getWorldData().getLevelName();
         }
 
-        if (world != null) {
-            ClientPacketListener clientPlayNetworkHandler = ((ClientLevelAccessor)world).getConnection();
-            if (clientPlayNetworkHandler != null) {
-                ServerData serverInfo = clientPlayNetworkHandler.getServerData();
-                if (serverInfo != null) {
-                    if (serverInfo.isRealm()) {
-                        return "realm";
-                    }
-                    return serverInfo.ip.replace(':', '_');
-                }
+        ServerData serverData = SpyglassAstronomyClient.client.getCurrentServer();
+        if (serverData != null) {
+            if (serverData.isRealm()) {
+                return "realm";
             }
+            if (serverData.ip != null && !serverData.ip.isBlank()) {
+                return serverData.ip.replace(':', '_');
+            }
+        }
+
+        if (world != null) {
+            return world.dimension().location().toString().replace(':', '_');
         }
 
         return "unknown";
