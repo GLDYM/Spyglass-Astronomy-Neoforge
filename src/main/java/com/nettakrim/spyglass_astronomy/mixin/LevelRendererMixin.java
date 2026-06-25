@@ -6,11 +6,8 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.nettakrim.spyglass_astronomy.SpaceRenderingManager;
 import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
 import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.world.level.material.FogType;
-
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -48,19 +45,10 @@ public class LevelRendererMixin {
             return;
         }
 
-        FogType fogType = camera.getFluidInCamera();
-        if (fogType == FogType.POWDER_SNOW || fogType == FogType.LAVA) {
-            return;
-        }
-
-        if (SpyglassAstronomyClient.world.effects().skyType() != DimensionSpecialEffects.SkyType.NORMAL) {
-            return;
-        }
-
         PoseStack poseStack = new PoseStack();
-
         poseStack.mulPose(frustumMatrix);
-        SpyglassAstronomyClient.spaceRenderingManager.render(poseStack, projectionMatrix, partialTick);
+        poseStack.pushPose();
+        SpyglassAstronomyClient.spaceRenderingManager.render(poseStack, projectionMatrix, partialTick, camera, isFoggy, skyFogSetup);
     }
 
     @Inject(method = "tick", at = @At("HEAD"))

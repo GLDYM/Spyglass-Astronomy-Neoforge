@@ -8,9 +8,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.material.FogType;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -135,12 +138,9 @@ public class SpaceRenderingManager {
     }
 
     public void cancelDrawing() {
-        drawingReady = false;
     }
 
     private void updateConstellationsState() {
-        drawingReady = SpyglassAstronomyClient.isDrawingConstellation;
-
         if (SpyglassAstronomyClient.constellations.isEmpty()) {
             constellationsReady = false;
             return;
@@ -217,12 +217,26 @@ public class SpaceRenderingManager {
         drawingReady = true;
     }
 
-    public void render(PoseStack poseStack, Matrix4f projectionMatrix, float tickDelta) {
+    public void render(PoseStack poseStack, Matrix4f projectionMatrix, float tickDelta, Camera camera, boolean isFoggy, Runnable runnable) {
+        if (SpyglassAstronomyClient.world == null || isFoggy) {
+            return;
+        }
+
+        FogType fogType = camera.getFluidInCamera();
+        if (fogType == FogType.POWDER_SNOW || fogType == FogType.LAVA) {
+            return;
+        }
+
+        if (SpyglassAstronomyClient.world.effects().skyType() != DimensionSpecialEffects.SkyType.NORMAL) {
+            return;
+        }
+
         starVisibility = starsAlwaysVisible ? 1 : SpyglassAstronomyClient.world.getStarBrightness(tickDelta) * (1.0f - SpyglassAstronomyClient.world.getRainLevel(tickDelta));
         if (starVisibility <= 0) {
             return;
         }
 
+        RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(
                 GlStateManager.SourceFactor.SRC_ALPHA,
                 GlStateManager.DestFactor.ONE,
@@ -232,6 +246,7 @@ public class SpaceRenderingManager {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         FogRenderer.setupNoFog();
 
+        poseStack.popPose();
         poseStack.pushPose();
         poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-90.0f));
         poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(SpyglassAstronomyClient.getStarAngle()));
@@ -262,19 +277,17 @@ public class SpaceRenderingManager {
             }
         }
 
-        poseStack.popPose();
-
         if (orbitingBodiesVisible && planetsReady) {
+            poseStack.popPose();
             poseStack.pushPose();
             poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(SpyglassAstronomyClient.getPositionInOrbit(360f) * (1 - 1 / SpyglassAstronomyClient.earthOrbit.period) + 180));
 
             planetsBuffer.bind();
             planetsBuffer.drawWithShader(poseStack.last().pose(), projectionMatrix, GameRenderer.getPositionColorShader());
             VertexBuffer.unbind();
-
-            poseStack.popPose();
         }
 
+        runnable.run();
         VertexBuffer.unbind();
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         RenderSystem.disableBlend();

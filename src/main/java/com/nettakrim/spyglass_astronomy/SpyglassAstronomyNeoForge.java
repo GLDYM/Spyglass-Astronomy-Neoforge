@@ -1,8 +1,6 @@
 package com.nettakrim.spyglass_astronomy;
 
 import com.nettakrim.spyglass_astronomy.commands.SpyglassAstronomyCommands;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -12,7 +10,6 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 @Mod(SpyglassAstronomyClient.MODID)
 public final class SpyglassAstronomyNeoForge {
@@ -44,34 +41,6 @@ public final class SpyglassAstronomyNeoForge {
         public static void onClientLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
             SpyglassAstronomyClient.saveSpace();
             SpyglassAstronomyClient.clearSpace();
-        }
-
-        @SubscribeEvent
-        public static void onRenderLevelStage(RenderLevelStageEvent event) {
-            if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-                return;
-            }
-
-            if (!SpaceRenderingManager.isShadersActive()) {
-                return;
-            }
-
-            if (SpaceRenderingManager.isRenderingShadowPass()) {
-                return;
-            }
-
-            if (SpyglassAstronomyClient.spaceRenderingManager == null || SpyglassAstronomyClient.world == null) {
-                return;
-            }
-
-            PoseStack poseStack = new PoseStack();
-            poseStack.mulPose(event.getModelViewMatrix());
-            SpyglassAstronomyClient.spaceRenderingManager.render(
-                    poseStack,
-                    event.getProjectionMatrix(),
-                    event.getPartialTick().getGameTimeDeltaPartialTick(true)
-            );
-            RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
         }
 
         @SubscribeEvent
