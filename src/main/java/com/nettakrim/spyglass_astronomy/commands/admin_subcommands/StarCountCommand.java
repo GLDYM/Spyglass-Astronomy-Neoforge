@@ -7,6 +7,7 @@ import com.nettakrim.spyglass_astronomy.Constellation;
 import com.nettakrim.spyglass_astronomy.SpaceDataManager;
 import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
 import com.nettakrim.spyglass_astronomy.StarLine;
+import com.nettakrim.spyglass_astronomy.sync.SyncClient;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 
@@ -45,10 +46,16 @@ public class StarCountCommand {
     public static final ArrayList<Constellation> invalidatedConstellations = new ArrayList<>();
 
     private static int setStarCount(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         return setStarCount(IntegerArgumentType.getInteger(context, "amount"));
     }
 
     private static int resetStarCount(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         return setStarCount(1024);
     }
 
@@ -120,6 +127,9 @@ public class StarCountCommand {
     }
 
     private static int queryStarCount(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         SpyglassAstronomyClient.say("commands.admin.starcount.query", Integer.toString(SpyglassAstronomyClient.getStarCount()));
         return 1;
     }

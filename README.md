@@ -1,7 +1,7 @@
 # Spyglass Astronomy
 Explore a procedurally generated solar system through the lens of a spyglass!
 
-The mod is entirely client-side and designed for helping with world-building and immersion, it is encouraged you think of lore about all the constellations you draw and planets you name!
+The mod is client-side when used on a server without it, and is designed for helping with world-building and immersion, it is encouraged you think of lore about all the constellations you draw and planets you name!
 
 Planets and stars will be the same for all players on a particular world, and are generated randomly (and largely scientifically accurately) per world, and you can easily share constellations between players using a client-side command
 
@@ -160,6 +160,14 @@ toggles visibility of the respective type of object
 `/sga:hide vanillastars`
 
 toggles visibility of the boring, vanilla stars, I don't know why you would want to do this :P
+
+# Multiplayer sync
+
+The mod can also be installed on the server to share one sky between all players, which implement [Spyglass Astronomy Sync](https://modrinth.com/mod/spyglass-astronomy-sync).
+
+- A client with the mod can still join servers without it, and players without the mod can join servers with it.
+- When the server has the mod, it forces the shared sky on every modded client that joins, and broadcasts every change to all other modded clients. Sky data is saved in the world at `data/spyglass_astronomy/<seedHash>.txt`.
+- `/sga:admin` commands require permission level 2 (or `sync.allowAdminCommands` in `config/spyglass_astronomy-common.toml`), and commands such as `/sga:share` and `/sga:admin changes` are disabled.Singleplayer is not restricted.
 
 # Helpful code I used here and there
 

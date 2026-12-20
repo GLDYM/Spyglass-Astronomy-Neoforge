@@ -4,6 +4,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.nettakrim.spyglass_astronomy.*;
 import com.nettakrim.spyglass_astronomy.commands.SpyglassAstronomyCommands;
+import com.nettakrim.spyglass_astronomy.sync.SyncClient;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
@@ -175,6 +176,9 @@ public class ConstellationsCommand {
     }
 
     private static int removeAllConstellations(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         SpyglassAstronomyClient.say("commands.admin.constellations.remove.all", SpyglassAstronomyClient.constellations.size());
         for (Constellation constellation : SpyglassAstronomyClient.constellations) {
             clearConnections(constellation);
@@ -186,6 +190,9 @@ public class ConstellationsCommand {
     }
 
     private static int generateConstellations(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         RandomSource random = RandomSource.create(SpyglassAstronomyClient.spaceDataManager.getStarSeed());
 
         int constellations = random.nextIntBetweenInclusive(15,20);

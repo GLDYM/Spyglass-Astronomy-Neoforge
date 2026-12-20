@@ -14,6 +14,7 @@ import java.util.Base64.Decoder;
 import java.util.Base64.Encoder;
 
 import com.nettakrim.spyglass_astronomy.mixin.BiomeManagerAccessor;
+import com.nettakrim.spyglass_astronomy.sync.SyncClient;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.server.IntegratedServer;
@@ -99,116 +100,125 @@ public class SpaceDataManager {
     public boolean loadData() {
         try {
             data.createNewFile();
-            Scanner scanner = new Scanner(data);
-            int stage = 0;
-            Decoder decoder = Base64.getDecoder();
-            int starIndex = 0;
-            starDatas = new ArrayList<>();
-            orbitingBodyDatas = new ArrayList<>();
-            changesMade = 0;
-            boolean useDefault = false;
-            while (scanner.hasNextLine()) {
-                String s = scanner.nextLine();
-                if (s.equals("---")) {
-                    stage++;
-                    continue;
-                }
-                try {
-                    switch (stage) {
-                        case 0 -> {
-                            int format = Integer.parseInt(s.replace("Spyglass Astronomy - Format: ", ""));
-                            if (format == 0) useDefault = true;
-                        }
-                        case 1 -> {
-                            String[] seeds = s.split(" ");
-                            if (seeds.length == 1) {
-                                starSeed = Long.parseLong(s);
-                                planetSeed = starSeed;
-                            } else {
-                                starSeed = Long.parseLong(seeds[0]);
-                                planetSeed = Long.parseLong(seeds[1]);
-                            }
-                        }
-                        case 2 -> {
-                            String[] constellationParts = s.split(" \\| ");
-                            SpyglassAstronomyClient.constellations.add(decodeConstellation(decoder, constellationParts[0], constellationParts[1]));
-                        }
-                        case 3 -> {
-                            int starSplit = s.indexOf(' ');
-                            starIndex += Integer.parseInt(s.substring(0, starSplit));
-                            String starName = s.substring(starSplit + 1);
-                            starDatas.add(new StarData(starIndex, starName));
-                        }
-                        case 4 -> {
-                            int orbitingBodySplit = s.indexOf(' ');
-                            int orbitingBodyIndex = Integer.parseInt(s.substring(0, orbitingBodySplit));
-                            String orbitingBodyName = s.substring(orbitingBodySplit + 1);
-                            orbitingBodyDatas.add(new OrbitingBodyData(orbitingBodyIndex, orbitingBodyName));
-                        }
-                        case 5 -> {
-                            String[] parts = s.split(" ");
-                            SpyglassAstronomyClient.setStarCount(Integer.parseInt(parts[0]));
-                            if (parts.length > 1) setYearLength(Float.parseFloat(parts[1]));
-                            else yearLength = 8;
-                        }
-                    }
-                } catch (Exception e) {
-                    SpyglassAstronomyClient.LOGGER.info("Failed to load line in stage "+stage);
-                }
-            }
-            scanner.close();
-            return !useDefault;
+            return loadDataFromString(Files.readString(data.toPath()));
         } catch (IOException e) {
             SpyglassAstronomyClient.LOGGER.info("Failed to load data");
         }
         return false;
     }
 
+    public boolean loadDataFromString(String content) {
+        Scanner scanner = new Scanner(content);
+        int stage = 0;
+        Decoder decoder = Base64.getDecoder();
+        int starIndex = 0;
+        starDatas = new ArrayList<>();
+        orbitingBodyDatas = new ArrayList<>();
+        changesMade = 0;
+        boolean useDefault = false;
+        while (scanner.hasNextLine()) {
+            String s = scanner.nextLine();
+            if (s.equals("---")) {
+                stage++;
+                continue;
+            }
+            try {
+                switch (stage) {
+                    case 0 -> {
+                        int format = Integer.parseInt(s.replace("Spyglass Astronomy - Format: ", ""));
+                        if (format == 0) useDefault = true;
+                    }
+                    case 1 -> {
+                        String[] seeds = s.split(" ");
+                        if (seeds.length == 1) {
+                            starSeed = Long.parseLong(s);
+                            planetSeed = starSeed;
+                        } else {
+                            starSeed = Long.parseLong(seeds[0]);
+                            planetSeed = Long.parseLong(seeds[1]);
+                        }
+                    }
+                    case 2 -> {
+                        String[] constellationParts = s.split(" \\| ");
+                        SpyglassAstronomyClient.constellations.add(decodeConstellation(decoder, constellationParts[0], constellationParts[1]));
+                    }
+                    case 3 -> {
+                        int starSplit = s.indexOf(' ');
+                        starIndex += Integer.parseInt(s.substring(0, starSplit));
+                        String starName = s.substring(starSplit + 1);
+                        starDatas.add(new StarData(starIndex, starName));
+                    }
+                    case 4 -> {
+                        int orbitingBodySplit = s.indexOf(' ');
+                        int orbitingBodyIndex = Integer.parseInt(s.substring(0, orbitingBodySplit));
+                        String orbitingBodyName = s.substring(orbitingBodySplit + 1);
+                        orbitingBodyDatas.add(new OrbitingBodyData(orbitingBodyIndex, orbitingBodyName));
+                    }
+                    case 5 -> {
+                        String[] parts = s.split(" ");
+                        SpyglassAstronomyClient.setStarCount(Integer.parseInt(parts[0]));
+                        if (parts.length > 1) setYearLength(Float.parseFloat(parts[1]));
+                        else yearLength = 8;
+                    }
+                }
+            } catch (Exception e) {
+                SpyglassAstronomyClient.LOGGER.info("Failed to load line in stage "+stage);
+            }
+        }
+        scanner.close();
+        return !useDefault;
+    }
+
+    public String dataToString() {
+        StringBuilder s = new StringBuilder("Spyglass Astronomy - Format: "+SAVE_FORMAT);
+        s.append("\n---\n");
+        s.append(starSeed);
+        if (planetSeed != starSeed) {
+            s.append(' ');
+            s.append(planetSeed);
+        }
+        s.append("\n---");
+        Encoder encoder = Base64.getEncoder();
+        for (Constellation constellation : SpyglassAstronomyClient.constellations) {
+            s.append('\n');
+            s.append(encodeConstellation(encoder, constellation));
+        }
+        s.append("\n---");
+        int lastIndex = 0;
+        for (Star star : SpyglassAstronomyClient.stars) {
+            if (!star.isUnnamed()) {
+                s.append('\n');
+                s.append(star.index - lastIndex).append(" ").append(star.name);
+                lastIndex = star.index;
+            }
+        }
+        s.append("\n---");
+        int index = 0;
+        for (OrbitingBody orbitingBody : SpyglassAstronomyClient.orbitingBodies) {
+            if (!orbitingBody.isUnnamed()) {
+                s.append('\n');
+                s.append(index).append(" ").append(orbitingBody.name);
+            }
+            index++;
+        }
+        s.append("\n---\n");
+        s.append(SpyglassAstronomyClient.getStarCount());
+        s.append(" ");
+        s.append(yearLength);
+        s.append("\n---");
+        return s.toString();
+    }
+
     public void saveData() {
         if (changesMade == 0) return;
+        // While the server is forcing sync, the server owns the data file.
+        if (SyncClient.shouldSync) return;
         try {
             if (!data.exists()) {
                 Files.createDirectories(storagePath);
             }
             FileWriter writer = new FileWriter(data);
-            StringBuilder s = new StringBuilder("Spyglass Astronomy - Format: "+SAVE_FORMAT);
-            s.append("\n---\n");
-            s.append(starSeed);
-            if (planetSeed != starSeed) {
-                s.append(' ');
-                s.append(planetSeed);
-            }
-            s.append("\n---");
-            Encoder encoder = Base64.getEncoder();
-            for (Constellation constellation : SpyglassAstronomyClient.constellations) {
-                s.append('\n');
-                s.append(encodeConstellation(encoder, constellation));
-            }
-            s.append("\n---");
-            int lastIndex = 0;
-            for (Star star : SpyglassAstronomyClient.stars) {
-                if (!star.isUnnamed()) {
-                    s.append('\n');
-                    s.append(star.index - lastIndex).append(" ").append(star.name);
-                    lastIndex = star.index;
-                }
-            }
-            s.append("\n---");
-            int index = 0;
-            for (OrbitingBody orbitingBody : SpyglassAstronomyClient.orbitingBodies) {
-                if (!orbitingBody.isUnnamed()) {
-                    s.append('\n');
-                    s.append(index).append(" ").append(orbitingBody.name);
-                }
-                index++;
-            }
-            s.append("\n---\n");
-            s.append(SpyglassAstronomyClient.getStarCount());
-            s.append(" ");
-            s.append(yearLength);
-            s.append("\n---");
-
-            writer.write(s.toString());
+            writer.write(dataToString());
             writer.close();
             changesMade = 0;
         } catch (IOException e) {
@@ -328,6 +338,10 @@ public class SpaceDataManager {
     public static void makeChange() {
         SpyglassAstronomyClient.spaceDataManager.changesMade++;
         SpyglassAstronomyClient.updateKnowledge();
+        if (SyncClient.shouldSync) {
+            SpyglassAstronomyClient.spaceDataManager.changesMade = 0;
+            SyncClient.sendCurrentData();
+        }
     }
 
     public static int getChanges() {

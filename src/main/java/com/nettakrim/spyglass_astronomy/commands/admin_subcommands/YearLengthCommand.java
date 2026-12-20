@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.nettakrim.spyglass_astronomy.SpaceDataManager;
 import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
+import com.nettakrim.spyglass_astronomy.sync.SyncClient;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 
@@ -39,10 +40,16 @@ public class YearLengthCommand {
     }
 
     private static int setYearLength(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         return setYearLength(FloatArgumentType.getFloat(context, "days"));
     }
 
     private static int resetYearLength(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         return setYearLength(8f);
     }
 
@@ -55,6 +62,9 @@ public class YearLengthCommand {
     }
 
     private static int queryYearLength(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         SpyglassAstronomyClient.say("commands.admin.yearlength.query", Float.toString(SpyglassAstronomyClient.spaceDataManager.getYearLength()));
         return 1;
     }

@@ -164,5 +164,7 @@
     "spyglass_astronomy.prompt.comet": "%s",
 
     "spyglass_astronomy.say" : "[天文学望远镜] ",
-    "spyglass_astronomy.longsay" : "- [天文学望远镜] -"
+    "spyglass_astronomy.longsay" : "- [天文学望远镜] -",
+    "spyglass_astronomy.commands.sync.no_permission": "你没有权限执行此命令",
+    "spyglass_astronomy.commands.sync.disabled": "天空同步已启用，无法执行此命令"
 }

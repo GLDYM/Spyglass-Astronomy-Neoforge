@@ -5,6 +5,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.nettakrim.spyglass_astronomy.SpaceDataManager;
 import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
+import com.nettakrim.spyglass_astronomy.sync.SyncClient;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 
@@ -73,14 +74,23 @@ public class SeedCommand {
     }
 
     private static int setStarSeed(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         return setStarSeed(LongArgumentType.getLong(context, "seed"));
     }
 
     private static int resetStarSeed(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         return setStarSeed(SpyglassAstronomyClient.world.dimension().location().toString().hashCode());
     }
 
     private static int queryStarSeed(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         SpyglassAstronomyClient.say("commands.admin.seed.star.query", Long.toString(SpyglassAstronomyClient.spaceDataManager.getStarSeed()));
         return 1;
     }
@@ -97,15 +107,24 @@ public class SeedCommand {
 
 
     private static int setPlanetSeed(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         return setPlanetSeed(LongArgumentType.getLong(context, "seed"));
     }
 
     private static int resetPlanetSeed(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         return setPlanetSeed(SpyglassAstronomyClient.world.dimension().location().toString().hashCode());
     }
 
 
     private static int queryPlanetSeed(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         SpyglassAstronomyClient.say("commands.admin.seed.planet.query", Long.toString(SpyglassAstronomyClient.spaceDataManager.getPlanetSeed()));
         return 1;
     }

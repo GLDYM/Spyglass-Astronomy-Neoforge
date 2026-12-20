@@ -3,6 +3,7 @@ package com.nettakrim.spyglass_astronomy.commands.admin_subcommands;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
+import com.nettakrim.spyglass_astronomy.sync.SyncClient;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 
@@ -17,6 +18,9 @@ public class BypassCommand {
     }
 
     public static int bypassKnowledge(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(true)) {
+            return 0;
+        }
         if (SpyglassAstronomyClient.knowledge.bypassKnowledge()) {
             SpyglassAstronomyClient.say("commands.admin.bypass.on");
         } else {

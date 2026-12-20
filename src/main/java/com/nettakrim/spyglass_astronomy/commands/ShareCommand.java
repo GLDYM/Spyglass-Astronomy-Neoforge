@@ -9,6 +9,7 @@ import com.nettakrim.spyglass_astronomy.OrbitingBody;
 import com.nettakrim.spyglass_astronomy.SpaceDataManager;
 import com.nettakrim.spyglass_astronomy.SpyglassAstronomyClient;
 import com.nettakrim.spyglass_astronomy.Star;
+import com.nettakrim.spyglass_astronomy.sync.SyncClient;
 
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
@@ -57,6 +58,9 @@ public class ShareCommand implements Command<CommandSourceStack> {
 
 	@Override
 	public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        if (!SyncClient.checkCommand(false)) {
+            return 0;
+        }
         if (Constellation.selected != null) {
             share(Constellation.selected);
             return 1;
@@ -74,6 +78,9 @@ public class ShareCommand implements Command<CommandSourceStack> {
 	}
 
     private static int shareConstellation(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(false)) {
+            return 0;
+        }
         Constellation constellation = SpyglassAstronomyCommands.getConstellation(context);
         if (constellation == null) {
             return -1;
@@ -83,6 +90,9 @@ public class ShareCommand implements Command<CommandSourceStack> {
     }
 
     private static int shareStar(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(false)) {
+            return 0;
+        }
         Star star = SpyglassAstronomyCommands.getStar(context);
         if (star == null) {
             return -1;
@@ -92,6 +102,9 @@ public class ShareCommand implements Command<CommandSourceStack> {
     }
 
     private static int shareOrbitingBody(CommandContext<CommandSourceStack> context) {
+        if (!SyncClient.checkCommand(false)) {
+            return 0;
+        }
         OrbitingBody orbitingBody = SpyglassAstronomyCommands.getOrbitingBody(context);
         if (orbitingBody == null) {
             return -1;

@@ -164,5 +164,7 @@
     "spyglass_astronomy.prompt.comet" : "%s",
 
     "spyglass_astronomy.say" : "[Spyglass Astronomy] ",
-    "spyglass_astronomy.longsay" : "- [Spyglass Astronomy] -"
+    "spyglass_astronomy.longsay" : "- [Spyglass Astronomy] -",
+    "spyglass_astronomy.commands.sync.no_permission": "You do not have permission to execute this command",
+    "spyglass_astronomy.commands.sync.disabled": "You cannot execute this command while sky sync is enabled"
 }

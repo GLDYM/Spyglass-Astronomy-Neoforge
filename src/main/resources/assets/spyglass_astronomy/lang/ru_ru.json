@@ -158,5 +158,7 @@
     "spyglass_astronomy.prompt.comet": "%s",
 
     "spyglass_astronomy.say": "[Spyglass Astronomy] ",
-    "spyglass_astronomy.longsay": "- [Spyglass Astronomy] -"
+    "spyglass_astronomy.longsay": "- [Spyglass Astronomy] -",
+    "spyglass_astronomy.commands.sync.no_permission": "У вас нет прав на выполнение этой команды",
+    "spyglass_astronomy.commands.sync.disabled": "Эту команду нельзя выполнить, пока включена синхронизация неба"
 }
